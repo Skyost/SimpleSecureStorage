@@ -1,3 +1,7 @@
+## 0.2.7
+
+ - **FIX**(linux): Used the libsecret keyring file in Flatpak and Snap sandboxes.
+
 ## 0.2.6
 
  - **REFACTOR**(linux): communicate with org.freedesktop.secrets directly over D-Bus.

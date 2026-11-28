@@ -1,3 +1,7 @@
+## 0.3.3
+
+ - **FEAT**: support AGP 9.
+
 ## 0.3.2
 
  - Update a dependency to the latest release.
