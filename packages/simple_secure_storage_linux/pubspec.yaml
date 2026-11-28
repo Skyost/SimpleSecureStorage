@@ -22,4 +22,12 @@ dependencies:
   flutter:
     sdk: flutter
   simple_secure_storage_platform_interface: ^0.2.4
-  freedesktop_secret: ^0.1.5
+  freedesktop_secret: ^0.1.6
+  dbus: '>=0.7.14 <0.9.0'
+  ffi: ^2.1.0
+  cipherlib: ^0.7.2
+  hashlib: ^2.4.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

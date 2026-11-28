@@ -9,6 +9,22 @@ is [endorsed](https://flutter.dev/docs/development/packages-and-plugins/developi
 which means you can simply use `simple_secure_storage` normally. This package will be automatically included in
 your app when you do.
 
+## Storage backends
+
+Like libsecret, this package uses the [Secret Service API](https://specifications.freedesktop.org/secret-service/latest-single/)
+(`org.freedesktop.secrets`, eg. GNOME Keyring or KDE Wallet), except in a sandbox :
+
+* In a **Flatpak** or a **Snap** where the [Secret portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Secret.html)
+  is available, the data is stored in `$XDG_DATA_HOME/keyrings/default.keyring`, encrypted with a master
+  secret provided by the portal. This is the same file, in the same format, as the libsecret "file backend",
+  so data written by libsecret-based versions of this package (up to `0.2.5`) is read as is. No Secret Service
+  permission is needed : a Snap does not need the `password-manager-service` interface, and a Flatpak does
+  not need `--talk-name=org.freedesktop.secrets`.
+* Version `0.2.6` wrote directly to the Secret Service, even in a sandbox.
+  If the Secret Service is reachable from the sandbox, its data is imported once into the keyring file
+  when it is more recent. Keep the Secret Service permission for a while if your application has been
+  distributed with such a version, so that this data can be imported.
+
 ## Legacy libsecret fallback
 
 For applications that need the previous native backend,

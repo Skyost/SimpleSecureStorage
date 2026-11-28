@@ -1,25 +1,21 @@
-import 'dart:convert' show jsonEncode, jsonDecode;
-
-import 'package:freedesktop_secret/freedesktop_secret.dart';
+import 'package:simple_secure_storage_linux/src/secret_store.dart';
 import 'package:simple_secure_storage_platform_interface/simple_secure_storage_platform_interface.dart';
 
-typedef _StorageMap = Map<String, String>;
-
-/// Linux implementation of [SimpleSecureStoragePlatform] using the
-/// Secret Service API ([`org.freedesktop.secrets`](https://specifications.freedesktop.org/secret-service/latest-single/)).
+/// Linux implementation of [SimpleSecureStoragePlatform].
+///
+/// Like libsecret, it uses the Secret Service API ([`org.freedesktop.secrets`](https://specifications.freedesktop.org/secret-service/latest-single/)),
+/// except in a sandbox (Flatpak or Snap) where it uses a keyring file protected by the
+/// [Secret portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Secret.html).
 class SimpleSecureStorageLinux extends SimpleSecureStoragePlatform {
   /// Registers this class as the default instance of [SimpleSecureStoragePlatform].
   static void registerWith() => SimpleSecureStoragePlatform.instance = SimpleSecureStorageLinux();
 
-  /// Freedesktop Secret Service API client.
-  final _client = SecretServiceClient();
+  /// The underlying store.
+  SecretStore? _store;
 
-  /// Storage identifier.
-  String? _dataKey;
-
-  /// Returns the storage identifier or throws if uninitialized.
-  String get _requireDataKey =>
-      _dataKey ??
+  /// Returns the store or throws if uninitialized.
+  SecretStore get _requireStore =>
+      _store ??
       (throw StateError(
         'SimpleSecureStorage must be initialized before accessing storage.',
       ));
@@ -31,39 +27,14 @@ class SimpleSecureStorageLinux extends SimpleSecureStoragePlatform {
   String? _prefix;
   String _applyPrefix(String key) => '${_prefix ?? ''}$key';
 
-  /// Returns the attributes used for storing and identifying secrets.
-  ///
-  /// These attributes must remain unchanged to preserve compatibility with secrets
-  /// created by the previous GNOME libsecret-based implementation:
-  /// https://github.com/Skyost/SimpleSecureStorage/blob/5940541cbb2a457a43735a6047434354c49bf77e/packages/simple_secure_storage_linux/linux/simple_secure_storage_linux_plugin.cc#L27-L36
-  Map<String, String> _lookupAttributes() => {
-    'xdg:schema': 'fr.skyost.SimpleSecureStorage',
-    'data': _requireDataKey,
-  };
-
   /// Reads and decodes the stored key/value map.
-  Future<_StorageMap> _readStorageMap() async {
-    final secret = await _client.lookupSecret(
-      attributes: _lookupAttributes(),
-      duplicateStrategy: LookupSecretDuplicateStrategy.newestCreated,
-    );
-    return secret == null ? {} : secret.storageMap();
-  }
+  Future<StorageMap> _readStorageMap() async => (await _requireStore.read())?.map ?? {};
 
   /// Encodes and stores the key/value map.
-  Future<void> _writeStorageMap(_StorageMap map) async {
-    await _client.storeSecretText(
-      attributes: _lookupAttributes(),
-      label: _requireDataKey,
-      secret: jsonEncode(map),
-      replace: true,
-    );
-  }
+  Future<void> _writeStorageMap(StorageMap map) => _requireStore.write(map);
 
   @override
   Future<void> initialize(InitializationOptions options) async {
-    await _client.initialize();
-
     _prefix = options.prefix;
 
     var app = options.appName ?? 'Simple Secure Storage';
@@ -72,7 +43,9 @@ class SimpleSecureStorageLinux extends SimpleSecureStoragePlatform {
       app = '${options.namespace}.$app';
     }
 
-    _dataKey = app.replaceAll(' ', '');
+    final SecretStore store = await SecretStore.open(dataKey: app.replaceAll(' ', ''));
+    await _store?.close();
+    _store = store;
   }
 
   /// Clears all values.
@@ -125,9 +98,4 @@ class SimpleSecureStorageLinux extends SimpleSecureStoragePlatform {
 
     await _writeStorageMap(map);
   }
-}
-
-extension on SecretItem {
-  /// Decodes the stored key/value map.
-  _StorageMap storageMap() => (jsonDecode(secretAsText()) as Map<String, Object?>).cast();
 }
