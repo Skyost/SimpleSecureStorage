@@ -10,7 +10,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  simple_secure_storage: ^0.4.4
+  simple_secure_storage: ^0.4.5
   simple_secure_storage_linux_libsecret: ^0.1.1
 
 dev_dependencies:

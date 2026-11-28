@@ -1,3 +1,7 @@
+## 0.2.8
+
+ - **FIX**(linux): Fixed the Secret portal and the Secret Service migration in Flatpak sandboxes.
+
 ## 0.2.7
 
  - **FIX**(linux): Used the libsecret keyring file in Flatpak and Snap sandboxes.

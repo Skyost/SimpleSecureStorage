@@ -15,6 +15,34 @@ Packages with breaking changes:
 
 Packages with other changes:
 
+ - [`simple_secure_storage_linux` - `v0.2.8`](#simple_secure_storage_linux---v028)
+ - [`simple_secure_storage` - `v0.4.5`](#simple_secure_storage---v045)
+
+Packages with dependency updates only:
+
+> Packages listed below depend on other packages in this workspace that have had changes. Their versions have been incremented to bump the minimum dependency versions of the packages they depend upon in this project.
+
+ - `simple_secure_storage` - `v0.4.5`
+
+---
+
+#### `simple_secure_storage_linux` - `v0.2.8`
+
+ - **FIX**(linux): Fixed the Secret portal and the Secret Service migration in Flatpak sandboxes.
+
+
+## 2026-11-28
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
  - [`simple_secure_storage_android` - `v0.3.3`](#simple_secure_storage_android---v033)
  - [`simple_secure_storage_linux` - `v0.2.7`](#simple_secure_storage_linux---v027)
  - [`simple_secure_storage` - `v0.4.4`](#simple_secure_storage---v044)
