@@ -175,9 +175,13 @@ class FileKeyringStore implements SecretStore {
   /// Imports the data that some versions of this plugin wrote to the Secret Service while being sandboxed,
   /// if it is more recent than the data of this store.
   ///
-  /// This only happens once : the Secret Service is never queried again after a successful migration.
+  /// The imported values are merged into the data of this store : keys missing from the Secret Service
+  /// are kept. Indeed, an application may have only written some of its keys there (eg. values that it
+  /// could recover by itself), and these keys must not evict the others.
+  ///
+  /// This only happens once : the Secret Service is never queried again after it has been read.
   /// Errors are ignored, so that the data of this store remains available. The migration will then be
-  /// retried next time.
+  /// retried next time (eg. once the user has allowed this sandbox to access the Secret Service).
   Future<void> migrateFrom(Future<SecretStore> Function() openSecretService) async {
     if (await _keyring.lookup(_migrationAttributes) != null) {
       return;
@@ -189,31 +193,26 @@ class FileKeyringStore implements SecretStore {
       if (imported != null) {
         final StoredMap? current = await read();
         if (current == null || imported.modified.isAfter(current.modified)) {
-          if (current != null) {
-            // Keep a copy of the replaced data, as it is its last copy.
-            await _keyring.store(
-              attributes: backupAttributes,
-              label: '$_dataKey (backup)',
-              secret: Uint8List.fromList(utf8.encode(jsonEncode(current.map))),
-            );
+          final StorageMap merged = {...?current?.map, ...imported.map};
+          if (current == null || !_equalMaps(current.map, merged)) {
+            if (current != null) {
+              // Keep a copy of the replaced data, as it is its last copy.
+              await _keyring.store(
+                attributes: backupAttributes,
+                label: '$_dataKey (backup)',
+                secret: Uint8List.fromList(utf8.encode(jsonEncode(current.map))),
+              );
+            }
+            await write(merged);
           }
-          await _keyring.store(
-            attributes: _attributes,
-            label: _dataKey,
-            secret: Uint8List.fromList(utf8.encode(jsonEncode(imported.map))),
-          );
         }
-      }
-    } on DBusMethodResponseException catch (ex) {
-      // The Secret Service is forbidden in this sandbox (eg. a Snap without the `password-manager-service`
-      // interface) or is not available. So, it cannot contain any data written from this sandbox.
-      if (ex is! DBusAccessDeniedException && ex is! DBusServiceUnknownException) {
-        return;
       }
     } catch (_) {
       return;
     } finally {
-      await secretService?.close();
+      try {
+        await secretService?.close();
+      } catch (_) {}
     }
     await _keyring.store(
       attributes: _migrationAttributes,
@@ -221,6 +220,9 @@ class FileKeyringStore implements SecretStore {
       secret: Uint8List.fromList(utf8.encode('true')),
     );
   }
+
+  /// Returns whether both maps have the same entries.
+  static bool _equalMaps(StorageMap first, StorageMap second) => first.length == second.length && first.entries.every((entry) => second[entry.key] == entry.value);
 
   @override
   Future<void> close() async {}

@@ -21,9 +21,10 @@ Like libsecret, this package uses the [Secret Service API](https://specification
   permission is needed : a Snap does not need the `password-manager-service` interface, and a Flatpak does
   not need `--talk-name=org.freedesktop.secrets`.
 * Version `0.2.6` wrote directly to the Secret Service, even in a sandbox.
-  If the Secret Service is reachable from the sandbox, its data is imported once into the keyring file
-  when it is more recent. Keep the Secret Service permission for a while if your application has been
-  distributed with such a version, so that this data can be imported.
+  When it is more recent, its data is merged once into the keyring file (keys missing from the Secret Service
+  are kept). Until the Secret Service has been read, this is retried on each initialization, eg. once the
+  user has granted the permission. Keep the Secret Service permission for a while if your application has
+  been distributed with such a version, so that this data can be imported.
 
 ## Legacy libsecret fallback
 

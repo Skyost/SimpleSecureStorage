@@ -221,15 +221,57 @@ void main() {
       expect((await store.read())!.map, {'salt': 'imported'});
     });
 
-    test('gives up when the Secret Service is forbidden, but retries after other errors', () async {
+    test('merges the Secret Service data, keeping the keys it does not have', () async {
+      final FileKeyringStore store = await createStore(map: {'salt': 'salt', 'derivedKey': 'key', 'signature': 'signature'});
+      await store.migrateFrom(
+        () async => _FakeStore(
+          stored: StoredMap(map: {'salt': 'salt', 'session': 'new'}, modified: DateTime.now().add(const Duration(minutes: 1))),
+        ),
+      );
+      expect((await store.read())!.map, {'salt': 'salt', 'derivedKey': 'key', 'signature': 'signature', 'session': 'new'});
+      final FileKeyringItem? backup = await (await _open(file)).lookup(store.backupAttributes);
+      expect(utf8.decode(backup!.secret), '{"salt":"salt","derivedKey":"key","signature":"signature"}');
+    });
+
+    test('does not change the keyring when the Secret Service data is already there', () async {
+      final FileKeyringStore store = await createStore(map: {'salt': 'salt', 'derivedKey': 'key'});
+      final DateTime modified = (await store.read())!.modified;
+      await store.migrateFrom(
+        () async => _FakeStore(
+          stored: StoredMap(map: {'salt': 'salt'}, modified: DateTime.now().add(const Duration(minutes: 1))),
+        ),
+      );
+      expect((await store.read())!.modified, modified);
+      expect(await (await _open(file)).lookup(store.backupAttributes), isNull);
+    });
+
+    test('retries after any error, until the Secret Service has been read', () async {
       final FileKeyringStore store = await createStore(map: {'salt': 'current'});
-      final _FakeStore secretService = _FakeStore(error: Exception('Prompt dismissed'));
+      final _FakeStore secretService = _FakeStore(
+        error: DBusAccessDeniedException(DBusMethodErrorResponse.accessDenied('An AppArmor policy prevents this sender from sending this message.')),
+      );
       await store.migrateFrom(() async => secretService);
-      secretService.error = DBusAccessDeniedException(DBusMethodErrorResponse.accessDenied('An AppArmor policy prevents this sender from sending this message.'));
+      secretService.error = DBusServiceUnknownException(DBusMethodErrorResponse('org.freedesktop.DBus.Error.ServiceUnknown'));
       await store.migrateFrom(() async => secretService);
+      secretService.error = Exception('Prompt dismissed');
       await store.migrateFrom(() async => secretService);
-      expect(secretService.reads, 2);
       expect((await store.read())!.map, {'salt': 'current'});
+
+      secretService
+        ..error = null
+        ..stored = StoredMap(map: {'salt': 'granted'}, modified: DateTime.now().add(const Duration(minutes: 1)));
+      await store.migrateFrom(() async => secretService);
+      await store.migrateFrom(() async => secretService);
+      expect(secretService.reads, 4);
+      expect((await store.read())!.map, {'salt': 'granted'});
+    });
+
+    test('marks the migration as done when the Secret Service is empty', () async {
+      final FileKeyringStore store = await createStore(map: {'salt': 'current'});
+      final _FakeStore secretService = _FakeStore();
+      await store.migrateFrom(() async => secretService);
+      await store.migrateFrom(() async => secretService);
+      expect(secretService.reads, 1);
     });
   });
 }
