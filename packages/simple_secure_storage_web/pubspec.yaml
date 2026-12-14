@@ -12,8 +12,8 @@ environment:
 
 flutter:
   plugin:
+    implements: simple_secure_storage
     platforms:
-      implements: simple_secure_storage
       web:
         pluginClass: SimpleSecureStorageWeb
         fileName: src/web.dart
