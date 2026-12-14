@@ -3,6 +3,49 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-14
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`simple_secure_storage_android` - `v0.3.4`](#simple_secure_storage_android---v034)
+ - [`simple_secure_storage_darwin` - `v0.2.5`](#simple_secure_storage_darwin---v025)
+ - [`simple_secure_storage_web` - `v0.3.2`](#simple_secure_storage_web---v032)
+ - [`simple_secure_storage_windows` - `v0.3.4`](#simple_secure_storage_windows---v034)
+ - [`simple_secure_storage` - `v0.4.6`](#simple_secure_storage---v046)
+
+Packages with dependency updates only:
+
+> Packages listed below depend on other packages in this workspace that have had changes. Their versions have been incremented to bump the minimum dependency versions of the packages they depend upon in this project.
+
+ - `simple_secure_storage` - `v0.4.6`
+
+---
+
+#### `simple_secure_storage_android` - `v0.3.4`
+
+ - **FIX**: Declare `implements` at the plugin level in platform pubspecs.
+
+#### `simple_secure_storage_darwin` - `v0.2.5`
+
+ - **FIX**: Declare `implements` at the plugin level in platform pubspecs.
+
+#### `simple_secure_storage_web` - `v0.3.2`
+
+ - **FIX**: Declare `implements` at the plugin level in platform pubspecs.
+
+#### `simple_secure_storage_windows` - `v0.3.4`
+
+ - **FIX**: Declare `implements` at the plugin level in platform pubspecs.
+
+
 ## 2026-11-28
 
 ### Changes

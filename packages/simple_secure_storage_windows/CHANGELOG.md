@@ -1,3 +1,7 @@
+## 0.3.4
+
+ - **FIX**: Declare `implements` at the plugin level in platform pubspecs.
+
 ## 0.3.3
 
  - Update a dependency to the latest release.
