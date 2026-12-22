@@ -3,7 +3,6 @@
 #include <flutter/standard_method_codec.h>
 
 #include <filesystem>
-#include <fstream>
 
 #include "utilities.h"
 
@@ -11,6 +10,19 @@ using namespace flutter;
 namespace fs = std::filesystem;
 
 namespace simple_secure_storage {
+
+  namespace {
+    // Windows credentials are shared by applications running as the same user.
+    std::optional<std::string> defaultNamespace() {
+      std::wstring path(32768, L'\0');
+      const auto length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+      if (length == 0 || length >= path.size()) {
+        return std::nullopt;
+      }
+      path.resize(length);
+      return "fr.skyost.simple_secure_storage." + toUtf8(fs::path(path).filename().wstring());
+    }
+  }  // namespace
 
   // static
   void SimpleSecureStorageWindowsPlugin::RegisterWithRegistrar(
@@ -42,77 +54,94 @@ namespace simple_secure_storage {
   ) {
     const auto &method = methodCall.method_name();
     const auto *arguments = std::get_if<EncodableMap>(methodCall.arguments());
-    if (method.compare("initialize") == 0) {
-      auto _appNamespace = std::get<std::string>(arguments->find(EncodableValue("namespace"))->second);
-      initialize(_appNamespace);
-      result->Success(flutter::EncodableValue(true));
-    } else if (method.compare("has") == 0) {
-      if (!ensureInitialized(result)) {
+    if (method == "initialize") {
+      if (!arguments) {
+        result->Error("invalid_arguments", "Expected an initialization options map.");
         return;
       }
-      auto key =
-        std::get<std::string>(arguments->find(EncodableValue("key"))->second);
-      result->Success(flutter::EncodableValue(has(key)));
-    } else if (method.compare("list") == 0) {
-      if (!ensureInitialized(result)) {
+      const auto it = arguments->find(EncodableValue("namespace"));
+      if (it == arguments->end() || it->second.IsNull()) {
+        auto fallback = defaultNamespace();
+        if (!fallback) {
+          result->Error("initialization_error", "Could not determine the executable name. Please provide a namespace.");
+          return;
+        }
+        initialize(*fallback);
+      } else if (const auto *name = std::get_if<std::string>(&it->second)) {
+        initialize(*name);
+      } else {
+        result->Error("invalid_arguments", "Expected a string namespace.");
         return;
       }
+      result->Success(EncodableValue(true));
+      return;
+    }
+
+    if (method != "has" && method != "read" && method != "write" && method != "delete" &&
+        method != "list" && method != "clear") {
+      result->NotImplemented();
+      return;
+    }
+    if (!ensureInitialized(result)) {
+      return;
+    }
+
+    if (method == "list") {
       auto map = list();
       auto encodableMap = EncodableMap{};
       for (auto &[key, value] : map) {
         encodableMap.insert({EncodableValue(std::string(key)), EncodableValue(std::string(value))});
       }
       result->Success(EncodableValue(encodableMap));
-    } else if (method.compare("read") == 0) {
-      if (!ensureInitialized(result)) {
-        return;
-      }
-      auto key =
-        std::get<std::string>(arguments->find(EncodableValue("key"))->second);
-      auto value = read(key);
-      if (value.has_value()) {
-        result->Success(flutter::EncodableValue(value.value()));
-      } else {
-        result->Success(flutter::EncodableValue());
-      }
-    } else if (method.compare("write") == 0) {
-      if (!ensureInitialized(result)) {
-        return;
-      }
-      auto key =
-        std::get<std::string>(arguments->find(EncodableValue("key"))->second);
-      auto value =
-        std::get<std::string>(arguments->find(EncodableValue("value"))->second);
-      auto callResult = write(key, value);
-      if (std::get<0>(callResult) == 0) {
-        result->Success(flutter::EncodableValue(true));
-      } else {
-        result->Error("write_error", std::get<1>(callResult), std::get<0>(callResult));
-      }
-    } else if (method.compare("delete") == 0) {
-      if (!ensureInitialized(result)) {
-        return;
-      }
-      auto key =
-        std::get<std::string>(arguments->find(EncodableValue("key"))->second);
-      auto callResult = remove(key);
-      if (std::get<0>(callResult) == 0) {
-        result->Success(flutter::EncodableValue(true));
-      } else {
-        result->Error("delete_error", std::get<1>(callResult), std::get<0>(callResult));
-      }
-    } else if (method.compare("clear") == 0) {
-      if (!ensureInitialized(result)) {
-        return;
-      }
+      return;
+    }
+    if (method == "clear") {
       auto callResult = clear();
       if (std::get<0>(callResult) == 0) {
-        result->Success(flutter::EncodableValue(true));
+        result->Success(EncodableValue(true));
       } else {
         result->Error("clear_error", std::get<1>(callResult), std::get<0>(callResult));
       }
-    } else {
-      result->NotImplemented();
+      return;
+    }
+
+    const auto stringArgument = [arguments](const char *name) -> const std::string * {
+      if (!arguments) {
+        return nullptr;
+      }
+      const auto it = arguments->find(EncodableValue(name));
+      return it == arguments->end() ? nullptr : std::get_if<std::string>(&it->second);
+    };
+    const auto *key = stringArgument("key");
+    if (!key) {
+      result->Error("invalid_arguments", "Expected a string key.");
+      return;
+    }
+
+    if (method == "has") {
+      result->Success(EncodableValue(has(*key)));
+    } else if (method == "read") {
+      auto value = read(*key);
+      result->Success(value ? EncodableValue(*value) : EncodableValue());
+    } else if (method == "write") {
+      const auto *value = stringArgument("value");
+      if (!value) {
+        result->Error("invalid_arguments", "Expected a string value.");
+        return;
+      }
+      auto callResult = write(*key, *value);
+      if (std::get<0>(callResult) == 0) {
+        result->Success(EncodableValue(true));
+      } else {
+        result->Error("write_error", std::get<1>(callResult), std::get<0>(callResult));
+      }
+    } else if (method == "delete") {
+      auto callResult = remove(*key);
+      if (std::get<0>(callResult) == 0) {
+        result->Success(EncodableValue(true));
+      } else {
+        result->Error("delete_error", std::get<1>(callResult), std::get<0>(callResult));
+      }
     }
   }
 
