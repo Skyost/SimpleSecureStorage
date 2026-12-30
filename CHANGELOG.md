@@ -3,6 +3,32 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-30
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`simple_secure_storage` - `v0.4.7`](#simple_secure_storage---v047)
+ - [`simple_secure_storage_windows` - `v0.3.5`](#simple_secure_storage_windows---v035)
+
+---
+
+#### `simple_secure_storage` - `v0.4.7`
+
+ - **FIX**(windows): Handle initialization without a namespace and validate channel arguments.
+
+#### `simple_secure_storage_windows` - `v0.3.5`
+
+ - **FIX**(windows): Handle initialization without a namespace and validate channel arguments.
+
+
 ## 2026-12-14
 
 ### Changes

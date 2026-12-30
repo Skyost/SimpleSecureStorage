@@ -1,3 +1,7 @@
+## 0.4.7
+
+ - **FIX**(windows): Handle initialization without a namespace and validate channel arguments.
+
 ## 0.4.6
 
  - Update a dependency to the latest release.

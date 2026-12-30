@@ -1,3 +1,7 @@
+## 0.3.5
+
+ - **FIX**(windows): Handle initialization without a namespace and validate channel arguments.
+
 ## 0.3.4
 
  - **FIX**: Declare `implements` at the plugin level in platform pubspecs.
